@@ -84,7 +84,7 @@ stated otherwise.
 | `source` | ✔ | object | Where the title is defined (below). |
 | `label` | | string | Human- or menu-facing name, such as a BD-J title label. Descriptive only. MUST NOT be used as an identity or matching key. |
 | `durationSeconds` | | number ≥ 0 | Playback duration. |
-| `sizeBytes` | | integer ≥ 0 | Bytes of payload the title plays. On DVD this comes from cell sector ranges (×2048), so it is not a file size. |
+| `sizeBytes` | | integer ≥ 0 | Producer-observed title size. On DVD this comes from cell sector ranges (×2048). On Blu-ray it may be calculated from whole backing stream-file sizes: count base clips per segment occurrence and distinct dependent-view clips once. Include represented alternate-angle backing clips. This is not a trimmed/decrypted rip-size claim. Omit rather than present a partial total when any required backing size is unknown. |
 | `displaySize` | | string | The producer's own rendering of `sizeBytes`, e.g. `"25.1 GB"`. Presentational only. Consumers MUST use `sizeBytes` for comparison or arithmetic. |
 | `chapterCount` | | integer ≥ 0 | Number of chapters. Use when the count is known but chapter timings are not. If `chapters` is also present, `chapterCount` MUST equal its length. |
 | `chapters` | | array of chapter | Chapter marks in order. |
@@ -101,6 +101,7 @@ property present:
 | `title` | DVD | Title number in the VMG title search table (1–99). |
 | `titleSet` | DVD | Video title set number, the *nn* in `VTS_nn_0.IFO` (1–99). |
 | `titleSetTitle` | DVD | Title number within that title set (1–99). |
+| `part` | Blu-ray | Zero-based playback-order index of a playlist part split at a non-seamless boundary. Requires `path` identifying the original playlist. Omit for an unsplit title. Each part's segment/chapter timeline starts at zero. |
 
 ### `chapter`
 
@@ -122,6 +123,8 @@ segments.
 | `startSeconds` | | number ≥ 0 | Where the segment starts on the title timeline. |
 | `durationSeconds` | | number ≥ 0 | Segment length. |
 | `angle` | | integer ≥ 1 | Angle this segment plays for, on multi-angle titles. Omit for single-angle segments. |
+| `cell` | | integer ≥ 1 | DVD PGC cell number, one-based within the program chain being played. Distinct from `clip`, which describes the cell range. |
+| `dependentClip` | | five-digit string | Blu-ray MVC dependent-view clip played alongside this segment's base `clip`. Not an alternate angle or independent title. |
 
 ### `stream`
 
@@ -138,7 +141,7 @@ segments.
 | `colorSpaceCode` | | integer 0–15 | Raw CLPI color space (UHD). |
 | `hdrPlusFlag` | | boolean | Raw CLPI HDR10+ flag (UHD). |
 | `line21ClosedCaptionFields` | | array of `1` \| `2` | DVD VTS IFO flags declaring line-21 caption field 1 and/or 2. |
-| `language` | | string | ISO 639-2 three-letter lowercase code exactly as the disc declares it (e.g. `eng`, `deu`). Map it to a locale in the consumer, not in the manifest. |
+| `language` | | string | ISO 639-2 three-letter lowercase code (e.g. `eng`, `deu`). Convert DVD ISO 639-1 declarations to their corresponding three-letter code, including recognized legacy aliases. Preserve valid Blu-ray three-letter declarations, including bibliographic variants. Omit an unavailable or unmappable language; do not guess. Display-locale mapping belongs in the consumer. |
 | `languageName` | | string | Producer's display name for `language`. |
 | `audioLayout` | | string | Channel layout, e.g. `2.0`, `5.1`, `7.1`. |
 | `sampleRate` | | integer ≥ 1 | Audio sample rate in Hz, e.g. `48000`. |
@@ -262,6 +265,9 @@ when none of these fit.
 | Menu | `IGS` |
 
 ## 6. Validation
+
+There is no `extensions` escape hatch. Scanner diagnostics and unsupported-parser
+evidence belong in separate local results/reports, not in a manifest.
 
 Consumers SHOULD validate in this order and MUST NOT silently repair values:
 
