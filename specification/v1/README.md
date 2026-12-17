@@ -84,7 +84,7 @@ stated otherwise.
 | `source` | ✔ | object | Where the title is defined (below). |
 | `label` | | string | Human- or menu-facing name, such as a BD-J title label. Descriptive only. MUST NOT be used as an identity or matching key. |
 | `durationSeconds` | | number ≥ 0 | Playback duration. |
-| `sizeBytes` | | integer ≥ 0 | Bytes of payload the title plays. On DVD this comes from cell sector ranges (×2048), so it is not a file size. |
+| `sizeBytes` | | integer ≥ 0 | Producer-observed title size. On DVD this comes from cell sector ranges (×2048). On Blu-ray it may be calculated from whole backing stream-file sizes: count base clips per segment occurrence and distinct dependent-view clips once. Include represented alternate-angle backing clips. This is not a trimmed/decrypted rip-size claim. Omit rather than present a partial total when any required backing size is unknown. |
 | `displaySize` | | string | The producer's own rendering of `sizeBytes`, e.g. `"25.1 GB"`. Presentational only. Consumers MUST use `sizeBytes` for comparison or arithmetic. |
 | `chapterCount` | | integer ≥ 0 | Number of chapters. Use when the count is known but chapter timings are not. If `chapters` is also present, `chapterCount` MUST equal its length. |
 | `chapters` | | array of chapter | Chapter marks in order. |
