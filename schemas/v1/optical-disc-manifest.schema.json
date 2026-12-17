@@ -248,6 +248,9 @@
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
+      "dependentRequired": {
+        "part": ["path"]
+      },
       "properties": {
         "path": {
           "allOf": [
@@ -273,6 +276,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 99
+        },
+        "part": {
+          "description": "Zero-based part of a Blu-ray playlist split at a non-seamless boundary. Omitted for an unsplit title.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -304,6 +312,16 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 255
+        },
+        "cell": {
+          "description": "One-based DVD PGC cell number.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "dependentClip": {
+          "description": "Blu-ray MVC dependent-view clip played alongside the base clip.",
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
         },
         "startSeconds": {
           "type": "number",

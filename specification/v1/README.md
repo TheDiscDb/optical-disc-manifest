@@ -101,6 +101,7 @@ property present:
 | `title` | DVD | Title number in the VMG title search table (1–99). |
 | `titleSet` | DVD | Video title set number, the *nn* in `VTS_nn_0.IFO` (1–99). |
 | `titleSetTitle` | DVD | Title number within that title set (1–99). |
+| `part` | Blu-ray | Zero-based playback-order index of a playlist part split at a non-seamless boundary. Requires `path` identifying the original playlist. Omit for an unsplit title. Each part's segment/chapter timeline starts at zero. |
 
 ### `chapter`
 
@@ -122,6 +123,8 @@ segments.
 | `startSeconds` | | number ≥ 0 | Where the segment starts on the title timeline. |
 | `durationSeconds` | | number ≥ 0 | Segment length. |
 | `angle` | | integer ≥ 1 | Angle this segment plays for, on multi-angle titles. Omit for single-angle segments. |
+| `cell` | | integer ≥ 1 | DVD PGC cell number, one-based within the program chain being played. Distinct from `clip`, which describes the cell range. |
+| `dependentClip` | | five-digit string | Blu-ray MVC dependent-view clip played alongside this segment's base `clip`. Not an alternate angle or independent title. |
 
 ### `stream`
 
@@ -138,7 +141,7 @@ segments.
 | `colorSpaceCode` | | integer 0–15 | Raw CLPI color space (UHD). |
 | `hdrPlusFlag` | | boolean | Raw CLPI HDR10+ flag (UHD). |
 | `line21ClosedCaptionFields` | | array of `1` \| `2` | DVD VTS IFO flags declaring line-21 caption field 1 and/or 2. |
-| `language` | | string | ISO 639-2 three-letter lowercase code exactly as the disc declares it (e.g. `eng`, `deu`). Map it to a locale in the consumer, not in the manifest. |
+| `language` | | string | ISO 639-2 three-letter lowercase code (e.g. `eng`, `deu`). Convert DVD ISO 639-1 declarations to their corresponding three-letter code, including recognized legacy aliases. Preserve valid Blu-ray three-letter declarations, including bibliographic variants. Omit an unavailable or unmappable language; do not guess. Display-locale mapping belongs in the consumer. |
 | `languageName` | | string | Producer's display name for `language`. |
 | `audioLayout` | | string | Channel layout, e.g. `2.0`, `5.1`, `7.1`. |
 | `sampleRate` | | integer ≥ 1 | Audio sample rate in Hz, e.g. `48000`. |
@@ -262,6 +265,9 @@ when none of these fit.
 | Menu | `IGS` |
 
 ## 6. Validation
+
+There is no `extensions` escape hatch. Scanner diagnostics and unsupported-parser
+evidence belong in separate local results/reports, not in a manifest.
 
 Consumers SHOULD validate in this order and MUST NOT silently repair values:
 

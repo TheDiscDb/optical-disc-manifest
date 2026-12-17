@@ -60,15 +60,11 @@ begin {
         }
 
         $selected = @($selected)
-        if ($selected.Count -eq 0) {
-            throw "No hashable media files were found for a '$($Manifest.disc.format)' disc."
-        }
-
         # Step 2 and 3 - key on the bare filename, sort ordinal (byte-value) ascending.
         $entries = @($selected | ForEach-Object {
             [pscustomobject]@{ Name = [System.IO.Path]::GetFileName($_.path); Size = [long] $_.sizeBytes }
         })
-        $names = [string[]] @($entries.Name)
+        $names = [string[]] @($entries | ForEach-Object Name)
         $items = [object[]] $entries
         [System.Array]::Sort($names, $items, [System.StringComparer]::Ordinal)
         $items

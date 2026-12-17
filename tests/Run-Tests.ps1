@@ -41,9 +41,34 @@ $valid = @(Get-Json (Join-Path $PSScriptRoot 'valid')) + @(Get-Json (Join-Path $
 $invalid = @(Get-Json (Join-Path $PSScriptRoot 'invalid'))
 if ($valid.Count -eq 0 -or $invalid.Count -eq 0) { throw 'No test documents were found.' }
 
+function Test-Objects($Element, [System.Collections.Generic.List[string]] $Problems) {
+    if ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Object) {
+        $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($property in $Element.EnumerateObject()) {
+            if (-not $names.Add($property.Name)) { $Problems.Add("duplicate JSON key: $($property.Name)") }
+            if ($property.Name -in @('path', 'streamPath', 'clipInfoPath') -and
+                $property.Value.ValueKind -eq [System.Text.Json.JsonValueKind]::String -and
+                -not $property.Value.GetString().IsNormalized([Text.NormalizationForm]::FormC)) {
+                $Problems.Add("path is not NFC-normalized: $($property.Value.GetString())")
+            }
+            Test-Objects $property.Value $Problems
+        }
+    } elseif ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Array) {
+        foreach ($item in $Element.EnumerateArray()) { Test-Objects $item $Problems }
+    }
+}
+
 # Returns the reasons a document is not a conforming manifest; empty when it conforms.
 function Get-Problems([string] $DocumentPath) {
     $problems = [System.Collections.Generic.List[string]]::new()
+
+    if ((Get-Item -LiteralPath $DocumentPath).Length -gt 32MB) {
+        $problems.Add('document exceeds the 32 MiB reference-validator limit')
+        return $problems
+    }
+    $jsonDocument = [System.Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($DocumentPath))
+    try { Test-Objects $jsonDocument.RootElement $problems } finally { $jsonDocument.Dispose() }
+    if ($problems.Count -gt 0) { return $problems }
 
     $schemaErrors = $null
     if (-not (Test-Json -LiteralPath $DocumentPath -SchemaFile $schema -ErrorAction SilentlyContinue -ErrorVariable schemaErrors)) {
